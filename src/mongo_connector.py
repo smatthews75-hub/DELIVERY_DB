@@ -21,7 +21,7 @@ from datetime import datetime, timedelta
 from bson import ObjectId
 from pymongo import MongoClient
 
-MONGO_URI = os.getenv("MONGO_URI", "mongodb://localhost:27017")
+MONGO_URI = os.getenv("MONGO_URI", "mongodb://127.0.0.1:37017")
 MONGO_DB = os.getenv("MONGO_DATABASE", "db_sertifikat_perjalanan_mongo")
 
 SEED_BARANG = [
