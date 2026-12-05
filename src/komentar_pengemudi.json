@@ -1,0 +1,310 @@
+[
+  {
+    "_id": {
+      "$oid": "66aa00020000000000000001"
+    },
+    "id_travel": 1,
+    "rating": 5,
+    "komentar": "Pelayanan sangat baik.",
+    "tanggal": {
+      "$date": "2026-11-04T04:00:00Z"
+    }
+  },
+  {
+    "_id": {
+      "$oid": "66aa00020000000000000002"
+    },
+    "id_travel": 2,
+    "rating": 4,
+    "komentar": "Barang diterima dalam kondisi baik.",
+    "tanggal": {
+      "$date": "2026-11-05T06:30:00Z"
+    }
+  },
+  {
+    "_id": {
+      "$oid": "66aa00020000000000000003"
+    },
+    "id_travel": 3,
+    "rating": 3,
+    "komentar": "Pengiriman cukup baik.",
+    "tanggal": {
+      "$date": "2026-11-06T09:15:00Z"
+    }
+  },
+  {
+    "_id": {
+      "$oid": "66aa00020000000000000004"
+    },
+    "id_travel": 4,
+    "rating": 5,
+    "komentar": "Pengiriman tepat waktu dan barang aman.",
+    "tanggal": {
+      "$date": "2026-11-07T08:45:00Z"
+    }
+  },
+  {
+    "_id": {
+      "$oid": "66aa00020000000000000005"
+    },
+    "id_travel": 5,
+    "rating": 2,
+    "komentar": "Komunikasi pengemudi kurang jelas.",
+    "tanggal": {
+      "$date": "2026-11-08T02:15:00Z"
+    }
+  },
+  {
+    "_id": {
+      "$oid": "66aa00020000000000000006"
+    },
+    "id_travel": 6,
+    "rating": 4,
+    "komentar": "Barang diterima dalam kondisi baik.",
+    "tanggal": {
+      "$date": "2026-11-09T04:00:00Z"
+    }
+  },
+  {
+    "_id": {
+      "$oid": "66aa00020000000000000007"
+    },
+    "id_travel": 7,
+    "rating": 5,
+    "komentar": "Pelayanan sangat baik.",
+    "tanggal": {
+      "$date": "2026-11-10T06:30:00Z"
+    }
+  },
+  {
+    "_id": {
+      "$oid": "66aa00020000000000000008"
+    },
+    "id_travel": 8,
+    "rating": 1,
+    "komentar": "Barang rusak saat diterima.",
+    "tanggal": {
+      "$date": "2026-11-11T08:00:00Z"
+    }
+  },
+  {
+    "_id": {
+      "$oid": "66aa00020000000000000009"
+    },
+    "id_travel": 9,
+    "rating": 3,
+    "komentar": "Pengiriman cukup baik.",
+    "tanggal": {
+      "$date": "2026-11-12T09:45:00Z"
+    }
+  },
+  {
+    "_id": {
+      "$oid": "66aa0002000000000000000a"
+    },
+    "id_travel": 10,
+    "rating": 4,
+    "komentar": "Barang diterima dalam kondisi baik.",
+    "tanggal": {
+      "$date": "2026-11-13T02:15:00Z"
+    }
+  },
+  {
+    "_id": {
+      "$oid": "66aa0002000000000000000b"
+    },
+    "id_travel": 11,
+    "rating": 5,
+    "komentar": "Pelayanan sangat baik.",
+    "tanggal": {
+      "$date": "2026-11-14T05:45:00Z"
+    }
+  },
+  {
+    "_id": {
+      "$oid": "66aa0002000000000000000c"
+    },
+    "id_travel": 12,
+    "rating": 2,
+    "komentar": "Pengiriman terlambat dari jadwal.",
+    "tanggal": {
+      "$date": "2026-11-15T06:30:00Z"
+    }
+  },
+  {
+    "_id": {
+      "$oid": "66aa0002000000000000000d"
+    },
+    "id_travel": 13,
+    "rating": 4,
+    "komentar": "Pengemudi ramah dan komunikatif.",
+    "tanggal": {
+      "$date": "2026-11-16T09:00:00Z"
+    }
+  },
+  {
+    "_id": {
+      "$oid": "66aa0002000000000000000e"
+    },
+    "id_travel": 14,
+    "rating": 3,
+    "komentar": "Barang sampai, tetapi ada sedikit keterlambatan.",
+    "tanggal": {
+      "$date": "2026-11-17T06:30:00Z"
+    }
+  },
+  {
+    "_id": {
+      "$oid": "66aa0002000000000000000f"
+    },
+    "id_travel": 15,
+    "rating": 5,
+    "komentar": "Pelayanan sangat baik.",
+    "tanggal": {
+      "$date": "2026-11-18T03:15:00Z"
+    }
+  },
+  {
+    "_id": {
+      "$oid": "66aa00020000000000000010"
+    },
+    "id_travel": 16,
+    "rating": 4,
+    "komentar": "Barang diterima dalam kondisi baik.",
+    "tanggal": {
+      "$date": "2026-11-19T04:45:00Z"
+    }
+  },
+  {
+    "_id": {
+      "$oid": "66aa00020000000000000011"
+    },
+    "id_travel": 17,
+    "rating": 2,
+    "komentar": "Komunikasi pengemudi kurang jelas.",
+    "tanggal": {
+      "$date": "2026-11-20T07:15:00Z"
+    }
+  },
+  {
+    "_id": {
+      "$oid": "66aa00020000000000000012"
+    },
+    "id_travel": 18,
+    "rating": 5,
+    "komentar": "Pengiriman tepat waktu dan barang aman.",
+    "tanggal": {
+      "$date": "2026-11-21T09:00:00Z"
+    }
+  },
+  {
+    "_id": {
+      "$oid": "66aa00020000000000000013"
+    },
+    "id_travel": 19,
+    "rating": 4,
+    "komentar": "Pengemudi ramah dan komunikatif.",
+    "tanggal": {
+      "$date": "2026-11-22T07:30:00Z"
+    }
+  },
+  {
+    "_id": {
+      "$oid": "66aa00020000000000000014"
+    },
+    "id_travel": 20,
+    "rating": 3,
+    "komentar": "Barang sampai, tetapi ada sedikit keterlambatan.",
+    "tanggal": {
+      "$date": "2026-11-23T04:00:00Z"
+    }
+  },
+  {
+    "_id": {
+      "$oid": "66aa00020000000000000015"
+    },
+    "id_travel": 21,
+    "rating": 5,
+    "komentar": "Pelayanan sangat baik.",
+    "tanggal": {
+      "$date": "2026-11-24T06:45:00Z"
+    }
+  },
+  {
+    "_id": {
+      "$oid": "66aa00020000000000000016"
+    },
+    "id_travel": 22,
+    "rating": 4,
+    "komentar": "Barang diterima dalam kondisi baik.",
+    "tanggal": {
+      "$date": "2026-11-25T07:15:00Z"
+    }
+  },
+  {
+    "_id": {
+      "$oid": "66aa00020000000000000017"
+    },
+    "id_travel": 23,
+    "rating": 1,
+    "komentar": "Pengiriman terlambat dan kemasan sobek.",
+    "tanggal": {
+      "$date": "2026-11-26T05:45:00Z"
+    }
+  },
+  {
+    "_id": {
+      "$oid": "66aa00020000000000000018"
+    },
+    "id_travel": 24,
+    "rating": 3,
+    "komentar": "Barang sampai, tetapi ada sedikit keterlambatan.",
+    "tanggal": {
+      "$date": "2026-11-27T06:30:00Z"
+    }
+  },
+  {
+    "_id": {
+      "$oid": "66aa00020000000000000019"
+    },
+    "id_travel": 25,
+    "rating": 5,
+    "komentar": "Pelayanan sangat baik.",
+    "tanggal": {
+      "$date": "2026-11-28T03:00:00Z"
+    }
+  },
+  {
+    "_id": {
+      "$oid": "66aa0002000000000000001a"
+    },
+    "id_travel": 26,
+    "rating": 4,
+    "komentar": "Barang diterima dalam kondisi baik.",
+    "tanggal": {
+      "$date": "2026-11-29T06:30:00Z"
+    }
+  },
+  {
+    "_id": {
+      "$oid": "66aa0002000000000000001b"
+    },
+    "id_travel": 27,
+    "rating": 2,
+    "komentar": "Komunikasi pengemudi kurang jelas.",
+    "tanggal": {
+      "$date": "2026-11-30T08:15:00Z"
+    }
+  },
+  {
+    "_id": {
+      "$oid": "66aa0002000000000000001c"
+    },
+    "id_travel": 1,
+    "rating": 4,
+    "komentar": "Pemeriksaan kedua: kemasan dan isi sesuai.",
+    "tanggal": {
+      "$date": "2026-11-04T08:30:00Z"
+    }
+  }
+]

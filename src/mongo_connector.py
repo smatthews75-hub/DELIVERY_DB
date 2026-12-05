@@ -1,269 +1,219 @@
-"""
-mongo_connector.py  -  Koneksi & operasi MongoDB (PyMongo)
-Database : db_sertifikat_perjalanan_mongo
-
-Collection (semuanya terhubung ke MySQL lewat id_travel = Travel_Log.id_travel):
-  barang             : nama, harga, stok, kategori                       (katalog barang)
-  muatan_perjalanan  : id_travel, id_barang -> barang._id, jumlah        (barang yang diangkut)
-  komentar_pengemudi : id_travel, rating, komentar, tanggal              (komentar saat/atau setelah tiba)
-
-Tidak ada foreign key antar-database, jadi konsistensi dijaga di aplikasi:
- - muatan mengurangi stok barang secara atomik ($inc dengan syarat stok >= jumlah)
- - barang yang masih dipakai muatan tidak boleh dihapus
- - menghapus perjalanan di MySQL membersihkan muatan & komentarnya di sini
-
-Konfigurasi: MONGO_URI (default mongodb://localhost:27017), MONGO_DATABASE
-"""
-import os
-import re
-from datetime import datetime, timedelta
-
+import os  # Membaca konfigurasi koneksi.
+import math
 from bson import ObjectId
-from pymongo import MongoClient
+from datetime import datetime
+from pymongo import MongoClient  # Driver MongoDB untuk Python.
 
-MONGO_URI = os.getenv("MONGO_URI", "mongodb://127.0.0.1:37017")
-MONGO_DB = os.getenv("MONGO_DATABASE", "db_sertifikat_perjalanan_mongo")
+MONGO_URI = os.getenv("MONGO_URI",
+                      "mongodb://localhost:27017")  # Alamat server MongoDB.
+MONGO_DB = os.getenv("MONGO_DATABASE",
+                     "db_sertifikat_perjalanan_mongo")  # Nama database MongoDB.
 
-SEED_BARANG = [
-    ("Laptop Asus A14", 8500000, 20, "Elektronik"),
-    ("Smartphone Redmi 13", 2300000, 40, "Elektronik"),
-    ("Headset Bluetooth", 350000, 60, "Elektronik"),
-    ("Beras Premium 5kg", 75000, 200, "Makanan"),
-    ("Minyak Goreng 2L", 38000, 100, "Makanan"),
-    ("Mie Instan Dus", 110000, 80, "Makanan"),
-    ("Kaos Polos Katun", 65000, 100, "Pakaian"),
-    ("Jaket Hoodie", 220000, 30, "Pakaian"),
-    ("Kursi Kantor", 750000, 15, "Furnitur"),
-    ("Meja Lipat", 420000, 0, "Furnitur"),
-    ("Buku Tulis 1 Pak", 30000, 200, "Alat Tulis"),
-    ("Pulpen Gel Box", 45000, 150, "Alat Tulis"),
-]
-
-# (urutan perjalanan, nama barang, jumlah)  -- urutan = urutan id_travel di MySQL
-SEED_MUATAN = [
-    (1, "Laptop Asus A14", 2), (1, "Headset Bluetooth", 1), (2, "Beras Premium 5kg", 20),
-    (3, "Kursi Kantor", 3), (4, "Mie Instan Dus", 10), (5, "Smartphone Redmi 13", 5),
-    (6, "Minyak Goreng 2L", 15), (7, "Jaket Hoodie", 4), (8, "Headset Bluetooth", 6),
-    (9, "Buku Tulis 1 Pak", 30), (10, "Pulpen Gel Box", 25), (11, "Kaos Polos Katun", 12),
-    (12, "Beras Premium 5kg", 30),
-]
-# (urutan perjalanan yang sudah tiba, rating, komentar, hari lalu)
-SEED_KOMENTAR = [
-    (1, 5, "Barang aman, kemasan rapi dan tiba tepat waktu.", 19),
-    (2, 4, "Muatan berat tapi lokasi bongkar mudah diakses.", 18),
-    (3, 3, "Kemasan agak longgar, perlu pengikat tambahan.", 17),
-    (5, 2, "Alamat kurang jelas, terlambat satu jam.", 15),
-    (6, 5, "Penerima ramah, bongkar muat cepat.", 14),
-    (7, 4, "Barang ringan, tidak ada kendala.", 13),
-    (9, 3, "Dus sedikit penyok saat diterima dari gudang.", 11),
-    (10, 5, "Pengiriman lancar, jalur tol sepi.", 10),
-    (11, 4, "Gudang tujuan buka sesuai jadwal.", 9),
-    (12, 1, "Barang basah karena hujan, kemasan tidak kedap.", 8),
-]
+COLLECTIONS = {
+    "barang": ["nama", "harga", "stok", "kategori"],
+    "muatan_perjalanan": ["id_travel", "id_barang", "jumlah"],
+    "komentar_pengemudi": ["id_travel", "rating", "komentar", "tanggal"],
+}
 
 
-def _regex(teks):
-    return {"$regex": re.escape(teks), "$options": "i"}
+class MognoConnector:
+    def __init__(
+            self,
+            read_only=False
+    ):
+        self.client = MongoClient(
+            MONGO_URI,
+            serverSelectionTimeoutMS=3000
+        )
+        self.db = self.client[MONGO_DB]
 
-
-def _oid(nilai):
-    return nilai if isinstance(nilai, ObjectId) else ObjectId(str(nilai))
-
-
-class MongoDatabase:
-    def __init__(self, uri=MONGO_URI, db_name=MONGO_DB):
-        self.client = MongoClient(uri, serverSelectionTimeoutMS=3000)
-        self.client.admin.command("ping")          # gagal cepat bila server mati
-        self.db = self.client[db_name]
-        self.barang = self.db["barang"]
-        self.muatan = self.db["muatan_perjalanan"]
-        self.komentar = self.db["komentar_pengemudi"]
-        self.barang.create_index("nama")
-        self.muatan.create_index("id_travel")
-        self.komentar.create_index("id_travel")
-        # komentar versi lama (tanpa id_travel) dibuang agar skema seragam
-        self.komentar.delete_many({"id_travel": {"$exists": False}})
-        self._seed_barang()
-
-    # ------------------------------------------------------------------ seed
-    def _seed_barang(self):
-        if self.barang.count_documents({}) == 0:
-            self.barang.insert_many(
-                [{"nama": n, "harga": h, "stok": s, "kategori": k} for n, h, s, k in SEED_BARANG])
-
-    def seed_perjalanan(self, daftar_id_travel, sudah_tiba):
-        """Isi muatan & komentar contoh (hanya bila kosong). id_travel diambil dari MySQL
-        sehingga selalu merujuk ke perjalanan yang benar-benar ada.
-        sudah_tiba: set id_travel yang waktu_kedatangannya terisi."""
-        if not daftar_id_travel:
-            return
-        id_barang = {d["nama"]: d["_id"] for d in self.barang.find({}, {"nama": 1})}
-        if self.muatan.count_documents({}) == 0:
-            for urut, nama, jumlah in SEED_MUATAN:
-                if urut <= len(daftar_id_travel) and nama in id_barang:
-                    try:
-                        self.tambah_muatan(daftar_id_travel[urut - 1], id_barang[nama], jumlah)
-                    except ValueError:      # stok tidak cukup -> lewati
-                        pass
-        if self.komentar.count_documents({}) == 0:
-            docs = []
-            for urut, rating, teks, hari in SEED_KOMENTAR:
-                if urut <= len(daftar_id_travel) and daftar_id_travel[urut - 1] in sudah_tiba:
-                    docs.append({
-                        "id_travel": int(daftar_id_travel[urut - 1]),
-                        "rating": rating,
-                        "komentar": teks,
-                        "tanggal": datetime.now().replace(microsecond=0) - timedelta(days=hari),
-                    })
-            if docs:
-                self.komentar.insert_many(docs)
-
-    # ---------------------------------------------------------------- BARANG
-    def list_barang(self, keyword="", min_harga=None):
-        """Filter di sisi MongoDB: $regex + $gte, dengan projection."""
-        q = {}
-        if keyword:
-            q["$or"] = [{"nama": _regex(keyword)}, {"kategori": _regex(keyword)}]
-        if min_harga is not None:
-            q["harga"] = {"$gte": min_harga}
-        proj = {"nama": 1, "harga": 1, "stok": 1, "kategori": 1}
-        return list(self.barang.find(q, proj).sort("nama", 1))
-
-    def tambah_barang(self, nama, harga, stok, kategori):
-        return self.barang.insert_one(
-            {"nama": nama, "harga": harga, "stok": stok, "kategori": kategori}).inserted_id
-
-    def ubah_barang(self, _id, nama, harga, stok, kategori):
-        return self.barang.update_one(
-            {"_id": ObjectId(_id)},
-            {"$set": {"nama": nama, "harga": harga, "stok": stok, "kategori": kategori}})
-
-    def hapus_barang(self, _id):
-        oid = ObjectId(_id)
-        if self.muatan.count_documents({"id_barang": oid}, limit=1):
-            raise ValueError("Barang tidak bisa dihapus: masih dipakai pada muatan perjalanan.")
-        return self.barang.delete_one({"_id": oid})
-
-    def diskon_kategori(self, kategori, persen):
-        """update_many: kurangi harga semua barang pada satu kategori (butuh MongoDB 4.2+)."""
-        faktor = 1 - persen / 100.0
-        return self.barang.update_many(
-            {"kategori": kategori},
-            [{"$set": {"harga": {"$round": [{"$multiply": ["$harga", faktor]}, 0]}}}])
-
-    def hapus_stok_habis(self):
-        """delete_many: buang barang stok <= 0 yang tidak dipakai muatan."""
-        dipakai = self.muatan.distinct("id_barang")
-        return self.barang.delete_many({"stok": {"$lte": 0}, "_id": {"$nin": dipakai}})
-
-    def kategori(self):
-        return sorted(k for k in self.barang.distinct("kategori") if k)
-
-    def opsi_barang(self):
-        return [(str(d["_id"]), d["nama"])
-                for d in self.barang.find({}, {"nama": 1}).sort("nama", 1)]
-
-    # ------------------------------------------------- MUATAN (barang per perjalanan)
-    def _ambil_stok(self, id_barang, jumlah):
-        """Kurangi stok secara atomik; gagal bila stok kurang (tidak pernah jadi negatif)."""
-        r = self.barang.update_one({"_id": _oid(id_barang), "stok": {"$gte": jumlah}},
-                                   {"$inc": {"stok": -jumlah}})
-        if r.matched_count == 0:
-            raise ValueError("Stok barang tidak cukup atau barang tidak ditemukan.")
-
-    def _kembalikan_stok(self, id_barang, jumlah):
-        self.barang.update_one({"_id": _oid(id_barang)}, {"$inc": {"stok": jumlah}})
-
-    @staticmethod
-    def _pipeline_muatan(match=None, keyword=""):
-        pipe = [{"$match": match}] if match else []
-        pipe.append({"$lookup": {"from": "barang", "localField": "id_barang",
-                                 "foreignField": "_id", "as": "b"}})
-        pipe.append({"$unwind": {"path": "$b", "preserveNullAndEmptyArrays": True}})
-        if keyword:
-            pipe.append({"$match": {"b.nama": _regex(keyword)}})
-        pipe.append({"$project": {"id_travel": 1, "id_barang": 1, "jumlah": 1, "nama": "$b.nama",
-                                  "kategori": "$b.kategori", "harga": "$b.harga"}})
-        pipe.append({"$sort": {"id_travel": 1, "nama": 1}})
-        return pipe
-
-    def list_muatan(self, keyword="", min_jumlah=None):
-        match = {"jumlah": {"$gte": min_jumlah}} if min_jumlah is not None else None
-        return list(self.muatan.aggregate(self._pipeline_muatan(match, keyword)))
-
-    def muatan_travel(self, id_travel):
-        return list(self.muatan.aggregate(self._pipeline_muatan({"id_travel": int(id_travel)})))
-
-    def tambah_muatan(self, id_travel, id_barang, jumlah):
-        self._ambil_stok(id_barang, jumlah)
         try:
-            return self.muatan.insert_one({"id_travel": int(id_travel), "id_barang": _oid(id_barang),
-                                           "jumlah": int(jumlah)}).inserted_id
+            self.client.admin.command("ping")
+            if not read_only:
+                existing = self.db.list_collection_names()
+                for collection in COLLECTIONS:
+                    if collection not in existing:
+                        self.db.create_collection(collection)
         except Exception:
-            self._kembalikan_stok(id_barang, jumlah)      # kompensasi
+            self.client.close()
             raise
 
-    def ubah_muatan(self, _id, id_travel, id_barang, jumlah):
-        lama = self.muatan.find_one({"_id": ObjectId(_id)})
-        if not lama:
-            raise ValueError("Muatan tidak ditemukan.")
-        self._kembalikan_stok(lama["id_barang"], lama["jumlah"])
-        try:
-            self._ambil_stok(id_barang, jumlah)
-        except Exception:
-            self._ambil_stok(lama["id_barang"], lama["jumlah"])   # pulihkan keadaan semula
-            raise
-        return self.muatan.update_one(
-            {"_id": lama["_id"]},
-            {"$set": {"id_travel": int(id_travel), "id_barang": _oid(id_barang), "jumlah": int(jumlah)}})
 
-    def hapus_muatan(self, _id):
-        lama = self.muatan.find_one({"_id": ObjectId(_id)})
-        if not lama:
-            return None
-        hasil = self.muatan.delete_one({"_id": lama["_id"]})
-        self._kembalikan_stok(lama["id_barang"], lama["jumlah"])
-        return hasil
+class CRUD_mongo:
+    def __init__(
+            self,
+            db,
+            db_MySQL=None,
+            read_only=False
+    ):
+        self.db = db
+        self.db_MySQL = db_MySQL
+        self.read_only = read_only
 
-    def hapus_data_travel(self, id_travel, kembalikan_stok):
-        """Dipanggil setelah perjalanan dihapus di MySQL.
-        Perjalanan yang belum tiba dibatalkan -> stok muatannya dikembalikan."""
-        id_travel = int(id_travel)
-        if kembalikan_stok:
-            for m in self.muatan.find({"id_travel": id_travel}):
-                self._kembalikan_stok(m["id_barang"], m["jumlah"])
-        self.muatan.delete_many({"id_travel": id_travel})
-        self.komentar.delete_many({"id_travel": id_travel})
+    def _require_write(self):
+        if self.read_only:
+            raise PermissionError("User hanya boleh melihat data.")
 
-    # ----------------------------------------------------- KOMENTAR PENGEMUDI
-    def list_komentar(self, keyword="", min_rating=None):
-        q = {}
-        if keyword:
-            q["komentar"] = _regex(keyword)
-        if min_rating is not None:
-            q["rating"] = {"$gte": min_rating}
-        proj = {"id_travel": 1, "rating": 1, "komentar": 1, "tanggal": 1}
-        return list(self.komentar.find(q, proj).sort("tanggal", -1))
+    def get_barang(
+            self
+    ):
+        return list(
+            self.db["barang"].find().sort(
+                "_id"
+            ))
 
-    def komentar_travel(self, id_travel):
-        return list(self.komentar.find({"id_travel": int(id_travel)},
-                                       {"rating": 1, "komentar": 1, "tanggal": 1}).sort("tanggal", 1))
+    def get_komentar_pengemudi(
+            self
+    ):
+        return list(
+            self.db["komentar_pengemudi"].find().sort(
+                "_id"
+            ))
 
-    def tambah_komentar(self, id_travel, rating, teks):
-        return self.komentar.insert_one({
-            "id_travel": int(id_travel),
-            "rating": int(rating),
-            "komentar": teks,
-            "tanggal": datetime.now().replace(microsecond=0),
-        }).inserted_id
+    def kurangi_stok(
+            self,
+            collection,
+            data
+    ):
+        self._require_write()
+        id_barang = data["_id"]
+        jumlah = data["stock"]
+        if type(jumlah) is not int or jumlah <= 0:
+            raise ValueError("Jumlah harus lebih dari 0.")
+        result = self.db["barang"].update_one(
+            {"_id": id_barang, "stok": {"$gte": jumlah}},
+            {"$inc": {"stok": -jumlah}},
+        )
+        if result.matched_count == 0:
+            raise ValueError("stok tidak cukup atau barang tidak ditemukan")
 
-    def ubah_komentar(self, _id, id_travel, rating, teks):
-        return self.komentar.update_one(
-            {"_id": ObjectId(_id)},
-            {"$set": {"id_travel": int(id_travel), "rating": int(rating), "komentar": teks}})
+    def tambahkan_stok(
+            self,
+            collection,
+            data
+    ):
+        self._require_write()
+        id_barang = data["_id"]
+        jumlah = data["stock"]
+        if type(jumlah) is not int or jumlah <= 0:
+            raise ValueError("Jumlah harus lebih dari 0.")
+        result = self.db["barang"].update_one(
+            {"_id": id_barang},
+            {"$inc": {"stok": jumlah}},
+        )
+        if result.matched_count == 0:
+            raise ValueError("stok tidak cukup atau barang tidak ditemukan")
 
-    def hapus_komentar(self, _id):
-        return self.komentar.delete_one({"_id": ObjectId(_id)})
+    def insert_barang(
+            self,
+            data
+    ):
+        self._require_write()
+        result = {}
+        result["nama"] = data["nama"]
+        result["harga"] = data["harga"]
+        result["stok"] = data["stok"]
+        result["kategori"] = data["kategori"]
+        if math.isnan(result["harga"]) or result["harga"] < 0 or type(result["stok"]) is not int or result["stok"] < 0:
+            raise ValueError("Harga dan stok harus tidak negatif, serta harga bukan NaN.")
+        if not result["nama"].strip() or not result["kategori"].strip():
+            raise ValueError("Nama dan kategori wajib diisi.")
+        return self.db["barang"].insert_one(result).inserted_id
 
-    def close(self):
-        self.client.close()
+    def insert_perjalanan(
+            self,
+            data
+    ):
+        self._require_write()
+        result = {}
+        result["id_travel"] = data["id_travel"]
+        result["id_barang"] = ObjectId(str(data["id_barang"]))
+        result["jumlah"] = data["jumlah"]
+        if type(result["jumlah"]) is not int or result["jumlah"] <= 0:
+            raise ValueError("Jumlah muatan harus lebih dari 0.")
+        self._require_travel(result["id_travel"])
+        if self.db["barang"].find_one({"_id": result["id_barang"]}) is None:
+            raise ValueError("ID Barang tidak ditemukan.")
+        return self.db["muatan_perjalanan"].insert_one(result).inserted_id
+
+    def insert_komentar_pengemudi(
+            self,
+            data
+    ):
+        self._require_write()
+        result = {}
+        result["id_travel"] = data["id_travel"]
+        result["rating"] = data["rating"]
+        result["komentar"] = data["komentar"]
+        result["tanggal"] = data["tanggal"]
+        if type(result["rating"]) is not int or not 1 <= result["rating"] <= 5:
+            raise ValueError("Rating harus antara 1 dan 5.")
+        if not result["komentar"].strip():
+            raise ValueError("Komentar wajib diisi.")
+        if not isinstance(result["tanggal"], datetime):
+            raise ValueError("Tanggal komentar harus berupa datetime.")
+        self._require_travel(result["id_travel"])
+        return self.db["komentar_pengemudi"].insert_one(result).inserted_id
+
+    def find_rating_pengemudi(
+            self,
+            rating
+    ):
+        if type(rating) is not int or not 1 <= rating <= 5:
+            raise ValueError("Minimum rating harus antara 1 dan 5.")
+        return self.db["komentar_pengemudi"].find(
+            {
+                "rating": {"$gte": rating}
+            },
+            {
+                "_id": 1,
+                "id_travel": 1,
+                "rating": 1,
+                "komentar": 1,
+                "tanggal": 1
+            }
+        )
+
+    def find_komentar_by_travel(self, id_travel):
+        return self.db["komentar_pengemudi"].find({"id_travel": id_travel})
+
+    def update_komentar_pengemudi(
+            self,
+            _id,
+            komentar
+            ):
+        self._require_write()
+        if not komentar.strip():
+            raise ValueError("Komentar wajib diisi.")
+        result = self.db["komentar_pengemudi"].update_one(
+            {"_id": _id},
+            {"$set": {"komentar": komentar}}
+        )
+        if result.matched_count == 0:
+            raise ValueError("Komentar tidak ditemukan.")
+        return result
+
+    def delete_komentar_pengemudi(
+            self,
+            _id
+    ):
+        self._require_write()
+        result = self.db["komentar_pengemudi"].delete_one(
+            {"_id": _id}
+        )
+        if result.deleted_count == 0:
+            raise ValueError("Komentar tidak ditemukan.")
+        return result
+
+    def _require_travel(self, id_travel):
+        if type(id_travel) is not int or id_travel <= 0:
+            raise ValueError("ID Travel harus berupa bilangan bulat positif.")
+        if self.db_MySQL is None:
+            raise ValueError("Koneksi MySQL diperlukan untuk memeriksa ID Travel.")
+        if not self.db_MySQL.query_using_id_travel_from_MySQL(id_travel):
+            raise ValueError("ID Travel tidak ditemukan di MySQL.")
+
+    def has_travel_reference(self, id_travel):
+        query = {"id_travel": id_travel}
+        return (self.db["komentar_pengemudi"].find_one(query) is not None
+                or self.db["muatan_perjalanan"].find_one(query) is not None)

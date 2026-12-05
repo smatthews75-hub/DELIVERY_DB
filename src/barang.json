@@ -1,0 +1,182 @@
+[
+  {
+    "_id": {
+      "$oid": "66aa00010000000000000001"
+    },
+    "nama": "Laptop 14 inci",
+    "harga": 8500000.0,
+    "stok": 18,
+    "kategori": "Elektronik"
+  },
+  {
+    "_id": {
+      "$oid": "66aa00010000000000000002"
+    },
+    "nama": "Monitor 24 inci",
+    "harga": 1750000.0,
+    "stok": 25,
+    "kategori": "Elektronik"
+  },
+  {
+    "_id": {
+      "$oid": "66aa00010000000000000003"
+    },
+    "nama": "Keyboard Mekanik",
+    "harga": 450000.0,
+    "stok": 32,
+    "kategori": "Elektronik"
+  },
+  {
+    "_id": {
+      "$oid": "66aa00010000000000000004"
+    },
+    "nama": "Mouse Wireless",
+    "harga": 175000.0,
+    "stok": 45,
+    "kategori": "Elektronik"
+  },
+  {
+    "_id": {
+      "$oid": "66aa00010000000000000005"
+    },
+    "nama": "Printer Inkjet",
+    "harga": 2100000.0,
+    "stok": 12,
+    "kategori": "Elektronik"
+  },
+  {
+    "_id": {
+      "$oid": "66aa00010000000000000006"
+    },
+    "nama": "Beras Premium 5 kg",
+    "harga": 78000.0,
+    "stok": 150,
+    "kategori": "Makanan"
+  },
+  {
+    "_id": {
+      "$oid": "66aa00010000000000000007"
+    },
+    "nama": "Minyak Goreng 2 L",
+    "harga": 38000.0,
+    "stok": 110,
+    "kategori": "Makanan"
+  },
+  {
+    "_id": {
+      "$oid": "66aa00010000000000000008"
+    },
+    "nama": "Tepung Terigu 1 kg",
+    "harga": 15000.0,
+    "stok": 90,
+    "kategori": "Makanan"
+  },
+  {
+    "_id": {
+      "$oid": "66aa00010000000000000009"
+    },
+    "nama": "Gula Pasir 1 kg",
+    "harga": 18000.0,
+    "stok": 80,
+    "kategori": "Makanan"
+  },
+  {
+    "_id": {
+      "$oid": "66aa0001000000000000000a"
+    },
+    "nama": "Air Mineral 24 Botol",
+    "harga": 55000.0,
+    "stok": 60,
+    "kategori": "Minuman"
+  },
+  {
+    "_id": {
+      "$oid": "66aa0001000000000000000b"
+    },
+    "nama": "Kursi Kantor",
+    "harga": 725000.0,
+    "stok": 20,
+    "kategori": "Furnitur"
+  },
+  {
+    "_id": {
+      "$oid": "66aa0001000000000000000c"
+    },
+    "nama": "Meja Kerja",
+    "harga": 1200000.0,
+    "stok": 14,
+    "kategori": "Furnitur"
+  },
+  {
+    "_id": {
+      "$oid": "66aa0001000000000000000d"
+    },
+    "nama": "Rak Arsip",
+    "harga": 950000.0,
+    "stok": 10,
+    "kategori": "Furnitur"
+  },
+  {
+    "_id": {
+      "$oid": "66aa0001000000000000000e"
+    },
+    "nama": "Lemari Plastik",
+    "harga": 480000.0,
+    "stok": 8,
+    "kategori": "Furnitur"
+  },
+  {
+    "_id": {
+      "$oid": "66aa0001000000000000000f"
+    },
+    "nama": "Kertas A4 1 Rim",
+    "harga": 60000.0,
+    "stok": 100,
+    "kategori": "Alat Tulis"
+  },
+  {
+    "_id": {
+      "$oid": "66aa00010000000000000010"
+    },
+    "nama": "Buku Tulis 12 Buah",
+    "harga": 48000.0,
+    "stok": 70,
+    "kategori": "Alat Tulis"
+  },
+  {
+    "_id": {
+      "$oid": "66aa00010000000000000011"
+    },
+    "nama": "Pulpen 1 Kotak",
+    "harga": 35000.0,
+    "stok": 85,
+    "kategori": "Alat Tulis"
+  },
+  {
+    "_id": {
+      "$oid": "66aa00010000000000000012"
+    },
+    "nama": "Helm Keselamatan",
+    "harga": 125000.0,
+    "stok": 6,
+    "kategori": "Peralatan"
+  },
+  {
+    "_id": {
+      "$oid": "66aa00010000000000000013"
+    },
+    "nama": "Sarung Tangan Kerja",
+    "harga": 35000.0,
+    "stok": 3,
+    "kategori": "Peralatan"
+  },
+  {
+    "_id": {
+      "$oid": "66aa00010000000000000014"
+    },
+    "nama": "Rompi Reflektif",
+    "harga": 65000.0,
+    "stok": 0,
+    "kategori": "Peralatan"
+  }
+]
