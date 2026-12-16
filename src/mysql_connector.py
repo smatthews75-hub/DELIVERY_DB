@@ -1,13 +1,14 @@
 
-import mysql.connector
+import mysql.connector as SQL
 
 
 class Connector:
-    def connecting(self, role, password):
+    def connecting(self, role:str, password:str):
         if role not in ("user", "admin"):
             raise ValueError("Pilihan login tidak valid.")
-        connection = mysql.connector.connect(
+        connection = SQL.connect(
             host="localhost",
+            port="3306",
             user="root" if role == "admin" else "user",
             password=password,
             database="db_sertifikat_perjalanan"
@@ -113,7 +114,7 @@ class CRUD_MySQL:
                 if self.cursor.fetchone() is None:
                     raise ValueError(f"ID {row_id} tidak ditemukan di tabel {table}.")
             self.connection.commit()
-        except (mysql.connector.Error, ValueError):
+        except (SQL.Error, ValueError):
             self.connection.rollback()
             raise
 
@@ -123,7 +124,7 @@ class CRUD_MySQL:
             if self.cursor.rowcount == 0:
                 raise ValueError(f"ID {row_id} tidak ditemukan di tabel {table}.")
             self.connection.commit()
-        except (mysql.connector.Error, ValueError):
+        except (SQL.Error, ValueError):
             self.connection.rollback()
             raise
 
@@ -157,7 +158,7 @@ class CRUD_MySQL:
                    (id_lokasi, id_orang, waktu_keberangkatan, waktu_kedatangan)
                    VALUES (%s, %s, %s, %s)""", data
             )
-        except (mysql.connector.Error, ValueError):
+        except (SQL.Error, ValueError):
             self.connection.rollback()
             raise
 
@@ -201,7 +202,7 @@ class CRUD_MySQL:
             self._check_certificate_owner(id_sertifikat, id_orang)
             self._write("UPDATE Sertifikat SET id_orang = %s, id_tipe = %s, tanggal_terbit = %s WHERE id_sertifikat = %s", data,
                         ("Sertifikat", "id_sertifikat", id_sertifikat))
-        except (mysql.connector.Error, ValueError):
+        except (SQL.Error, ValueError):
             self.connection.rollback()
             raise
 
@@ -212,7 +213,7 @@ class CRUD_MySQL:
             self._write("""UPDATE Travel_Log SET id_lokasi = %s, id_orang = %s,
                            waktu_keberangkatan = %s, waktu_kedatangan = %s WHERE id_travel = %s""", data,
                         ("Travel_Log", "id_travel", id_travel))
-        except (mysql.connector.Error, ValueError):
+        except (SQL.Error, ValueError):
             self.connection.rollback()
             raise
 
@@ -229,7 +230,7 @@ class CRUD_MySQL:
         try:
             self._check_certificate_owner(data)
             self._delete("DELETE FROM Sertifikat WHERE id_sertifikat = %s", data, "Sertifikat")
-        except (mysql.connector.Error, ValueError):
+        except (SQL.Error, ValueError):
             self.connection.rollback()
             raise
 

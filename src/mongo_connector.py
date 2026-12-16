@@ -1,22 +1,32 @@
-import os  # Membaca konfigurasi koneksi.
+import os
 import math
 from bson import ObjectId
 from datetime import datetime
-from pymongo import MongoClient  # Driver MongoDB untuk Python.
+from pymongo import MongoClient
 
-MONGO_URI = os.getenv("MONGO_URI",
-                      "mongodb://localhost:27017")  # Alamat server MongoDB.
-MONGO_DB = os.getenv("MONGO_DATABASE",
-                     "db_sertifikat_perjalanan_mongo")  # Nama database MongoDB.
+MONGO_URI = os.getenv(
+    "MONGO_URI",
+    "mongodb://localhost:27017"
+)
+
+MONGO_DB = os.getenv(
+    "MONGO_DATABASE",
+    "db_sertifikat_perjalanan_mongo"
+)
 
 COLLECTIONS = {
     "barang": ["nama", "harga", "stok", "kategori"],
-    "muatan_perjalanan": ["id_travel", "id_barang", "jumlah"],
-    "komentar_pengemudi": ["id_travel", "rating", "komentar", "tanggal"],
+    "komentar_pengemudi": [
+        "id_travel",
+        "rating",
+        "komentar",
+        "tanggal"
+    ],
 }
 
 
-class MognoConnector:
+class MongoConnector:
+
     def __init__(
             self,
             read_only=False
@@ -25,21 +35,31 @@ class MognoConnector:
             MONGO_URI,
             serverSelectionTimeoutMS=3000
         )
+
         self.db = self.client[MONGO_DB]
 
         try:
             self.client.admin.command("ping")
+
             if not read_only:
                 existing = self.db.list_collection_names()
+
                 for collection in COLLECTIONS:
                     if collection not in existing:
                         self.db.create_collection(collection)
+
         except Exception:
             self.client.close()
             raise
 
+    def disconnect(
+            self
+            ):
+        self.client.close()
+
 
 class CRUD_mongo:
+
     def __init__(
             self,
             db,
@@ -50,25 +70,27 @@ class CRUD_mongo:
         self.db_MySQL = db_MySQL
         self.read_only = read_only
 
-    def _require_write(self):
+    def _require_write(
+            self
+            ):
         if self.read_only:
-            raise PermissionError("User hanya boleh melihat data.")
+            raise PermissionError(
+                "User hanya boleh melihat data."
+            )
 
     def get_barang(
             self
-    ):
+            ):
         return list(
-            self.db["barang"].find().sort(
-                "_id"
-            ))
+            self.db["barang"].find().sort("_id")
+        )
 
     def get_komentar_pengemudi(
             self
-    ):
+            ):
         return list(
-            self.db["komentar_pengemudi"].find().sort(
-                "_id"
-            ))
+            self.db["komentar_pengemudi"].find().sort("_id")
+        )
 
     def kurangi_stok(
             self,
@@ -76,16 +98,27 @@ class CRUD_mongo:
             data
     ):
         self._require_write()
+
         id_barang = data["_id"]
         jumlah = data["stock"]
+
         if type(jumlah) is not int or jumlah <= 0:
             raise ValueError("Jumlah harus lebih dari 0.")
+
         result = self.db["barang"].update_one(
-            {"_id": id_barang, "stok": {"$gte": jumlah}},
-            {"$inc": {"stok": -jumlah}},
+            {
+                "_id": id_barang,
+                "stok": {"$gte": jumlah}
+            },
+            {
+                "$inc": {"stok": -jumlah}
+            }
         )
+
         if result.matched_count == 0:
-            raise ValueError("stok tidak cukup atau barang tidak ditemukan")
+            raise ValueError(
+                "Stok tidak cukup atau barang tidak ditemukan."
+            )
 
     def tambahkan_stok(
             self,
@@ -93,78 +126,112 @@ class CRUD_mongo:
             data
     ):
         self._require_write()
+
         id_barang = data["_id"]
         jumlah = data["stock"]
+
         if type(jumlah) is not int or jumlah <= 0:
             raise ValueError("Jumlah harus lebih dari 0.")
+
         result = self.db["barang"].update_one(
             {"_id": id_barang},
-            {"$inc": {"stok": jumlah}},
+            {"$inc": {"stok": jumlah}}
         )
+
         if result.matched_count == 0:
-            raise ValueError("stok tidak cukup atau barang tidak ditemukan")
+            raise ValueError("Barang tidak ditemukan.")
 
     def insert_barang(
             self,
             data
-    ):
+            ):
         self._require_write()
-        result = {}
-        result["nama"] = data["nama"]
-        result["harga"] = data["harga"]
-        result["stok"] = data["stok"]
-        result["kategori"] = data["kategori"]
-        if math.isnan(result["harga"]) or result["harga"] < 0 or type(result["stok"]) is not int or result["stok"] < 0:
-            raise ValueError("Harga dan stok harus tidak negatif, serta harga bukan NaN.")
-        if not result["nama"].strip() or not result["kategori"].strip():
-            raise ValueError("Nama dan kategori wajib diisi.")
-        return self.db["barang"].insert_one(result).inserted_id
 
-    def insert_perjalanan(
-            self,
-            data
-    ):
-        self._require_write()
-        result = {}
-        result["id_travel"] = data["id_travel"]
-        result["id_barang"] = ObjectId(str(data["id_barang"]))
-        result["jumlah"] = data["jumlah"]
-        if type(result["jumlah"]) is not int or result["jumlah"] <= 0:
-            raise ValueError("Jumlah muatan harus lebih dari 0.")
-        self._require_travel(result["id_travel"])
-        if self.db["barang"].find_one({"_id": result["id_barang"]}) is None:
-            raise ValueError("ID Barang tidak ditemukan.")
-        return self.db["muatan_perjalanan"].insert_one(result).inserted_id
+        result = {
+            "nama": data["nama"],
+            "harga": data["harga"],
+            "stok": data["stok"],
+            "kategori": data["kategori"]
+        }
+
+        if (
+                not isinstance(result["harga"],
+                               (int, float))
+                or isinstance(result["harga"],
+                              bool)
+                or not math.isfinite(result["harga"])
+                or result["harga"] < 0
+                or type(result["stok"]) is not int
+                or result["stok"] < 0
+        ):
+            raise ValueError(
+                "Harga dan stok harus tidak negatif, "
+                "serta harga harus berupa angka valid."
+            )
+
+        if (
+                not isinstance(result["nama"],
+                               str)
+                or not result["nama"].strip()
+                or not isinstance(result["kategori"],
+                                  str)
+                or not result["kategori"].strip()
+        ):
+            raise ValueError("Nama dan kategori wajib diisi.")
+
+        return self.db["barang"].insert_one(result).inserted_id
 
     def insert_komentar_pengemudi(
             self,
             data
-    ):
+            ):
         self._require_write()
-        result = {}
-        result["id_travel"] = data["id_travel"]
-        result["rating"] = data["rating"]
-        result["komentar"] = data["komentar"]
-        result["tanggal"] = data["tanggal"]
-        if type(result["rating"]) is not int or not 1 <= result["rating"] <= 5:
-            raise ValueError("Rating harus antara 1 dan 5.")
-        if not result["komentar"].strip():
+
+        result = {
+            "id_travel": data["id_travel"],
+            "rating": data["rating"],
+            "komentar": data["komentar"],
+            "tanggal": data["tanggal"]
+        }
+
+        if (
+                type(result["rating"]) is not int
+                or not 1 <= result["rating"] <= 5
+        ):
+            raise ValueError(
+                "Rating harus antara 1 dan 5."
+            )
+
+        if (
+                not isinstance(result["komentar"],
+                               str)
+                or not result["komentar"].strip()
+        ):
             raise ValueError("Komentar wajib diisi.")
-        if not isinstance(result["tanggal"], datetime):
-            raise ValueError("Tanggal komentar harus berupa datetime.")
+
+        if not isinstance(result["tanggal"],
+                          datetime):
+            raise ValueError(
+                "Tanggal komentar harus berupa datetime."
+            )
+
         self._require_travel(result["id_travel"])
-        return self.db["komentar_pengemudi"].insert_one(result).inserted_id
+
+        return self.db["komentar_pengemudi"].insert_one(
+            result
+        ).inserted_id
 
     def find_rating_pengemudi(
             self,
             rating
-    ):
+            ):
         if type(rating) is not int or not 1 <= rating <= 5:
-            raise ValueError("Minimum rating harus antara 1 dan 5.")
+            raise ValueError(
+                "Minimum rating harus antara 1 dan 5."
+            )
+
         return self.db["komentar_pengemudi"].find(
-            {
-                "rating": {"$gte": rating}
-            },
+            {"rating": {"$gte": rating}},
             {
                 "_id": 1,
                 "id_travel": 1,
@@ -174,46 +241,78 @@ class CRUD_mongo:
             }
         )
 
-    def find_komentar_by_travel(self, id_travel):
-        return self.db["komentar_pengemudi"].find({"id_travel": id_travel})
+    def find_komentar_by_travel(
+            self,
+            id_travel
+            ):
+        return self.db["komentar_pengemudi"].find(
+            {"id_travel": id_travel}
+        )
 
     def update_komentar_pengemudi(
             self,
             _id,
             komentar
-            ):
+    ):
         self._require_write()
-        if not komentar.strip():
+
+        if not isinstance(komentar,
+                          str) or not komentar.strip():
             raise ValueError("Komentar wajib diisi.")
+
         result = self.db["komentar_pengemudi"].update_one(
             {"_id": _id},
             {"$set": {"komentar": komentar}}
         )
+
         if result.matched_count == 0:
             raise ValueError("Komentar tidak ditemukan.")
+
         return result
 
     def delete_komentar_pengemudi(
             self,
             _id
-    ):
+            ):
         self._require_write()
+
         result = self.db["komentar_pengemudi"].delete_one(
             {"_id": _id}
         )
+
         if result.deleted_count == 0:
             raise ValueError("Komentar tidak ditemukan.")
+
         return result
 
-    def _require_travel(self, id_travel):
+    def _require_travel(
+            self,
+            id_travel
+            ):
         if type(id_travel) is not int or id_travel <= 0:
-            raise ValueError("ID Travel harus berupa bilangan bulat positif.")
-        if self.db_MySQL is None:
-            raise ValueError("Koneksi MySQL diperlukan untuk memeriksa ID Travel.")
-        if not self.db_MySQL.query_using_id_travel_from_MySQL(id_travel):
-            raise ValueError("ID Travel tidak ditemukan di MySQL.")
+            raise ValueError(
+                "ID Travel harus berupa bilangan bulat positif."
+            )
 
-    def has_travel_reference(self, id_travel):
+        if self.db_MySQL is None:
+            raise ValueError(
+                "Koneksi MySQL diperlukan untuk memeriksa ID Travel."
+            )
+
+        if not self.db_MySQL.query_using_id_travel_from_MySQL(
+                id_travel
+        ):
+            raise ValueError(
+                "ID Travel tidak ditemukan di MySQL."
+            )
+
+    def has_travel_reference(
+            self,
+            id_travel
+            ):
         query = {"id_travel": id_travel}
-        return (self.db["komentar_pengemudi"].find_one(query) is not None
-                or self.db["muatan_perjalanan"].find_one(query) is not None)
+
+        return (
+                self.db["komentar_pengemudi"].find_one(query)
+                is not None
+        )

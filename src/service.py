@@ -1,4 +1,4 @@
-from mongo_connector import MognoConnector, CRUD_mongo
+from mongo_connector import MongoConnector, CRUD_mongo
 from mysql_connector import Connector, CRUD_MySQL
 
 import tkinter as tk
@@ -934,6 +934,12 @@ class Komentar(tk.Frame):
             show="headings",
             height=7
         )
+
+        self.table.bind(
+            "<Motion>",
+            self.copy_id_on_hover
+        )
+
         self.table.heading("_id",
                            text="_id")
         self.table.heading("id_travel",
@@ -1068,6 +1074,28 @@ class Komentar(tk.Frame):
                 )
             )
 
+    def copy_id_on_hover(
+            self,
+            event
+            ):
+        item = self.table.identify_row(event.y)
+
+        if not item or item == getattr(self,
+                                       "_hovered_item",
+                                       None):
+            return
+
+        self._hovered_item = item
+
+        mongo_id = str(
+            self.table.item(item,
+                            "values")[0]
+        )
+
+        self.clipboard_clear()
+        self.clipboard_append(mongo_id)
+        self.update()
+
 
 from bson import ObjectId
 
@@ -1131,6 +1159,11 @@ class Barang(tk.Frame):
             height=7
         )
 
+        self.table.bind(
+            "<Motion>",
+            self.copy_id_on_hover
+        )
+
         self.table.heading("_id",
                            text="ID Barang")
         self.table.heading("nama",
@@ -1157,6 +1190,28 @@ class Barang(tk.Frame):
                         expand=True)
 
         self.load_data()
+
+    def copy_id_on_hover(
+            self,
+            event
+            ):
+        item = self.table.identify_row(event.y)
+
+        if not item or item == getattr(self,
+                                       "_hovered_item",
+                                       None):
+            return
+
+        self._hovered_item = item
+
+        mongo_id = str(
+            self.table.item(item,
+                            "values")[0]
+        )
+
+        self.clipboard_clear()
+        self.clipboard_append(mongo_id)
+        self.update()
 
     def kurangi_stok(
             self
@@ -1473,7 +1528,7 @@ class MainWindow(tk.Tk):
 
         try:
             self.role = role
-            self.mongo = MognoConnector(read_only=(role == "user"))
+            self.mongo = MongoConnector(read_only=(role == "user"))
             self.login_frame.pack_forget()
             self.build_main()
         except Exception as e:
