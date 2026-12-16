@@ -1,4 +1,4 @@
-from mongo_connector import MongoConnector, CRUD_mongo
+from mongo_connector import MognoConnector, CRUD_mongo
 from mysql_connector import Connector, CRUD_MySQL
 
 import tkinter as tk
@@ -136,6 +136,31 @@ def form_entry(
                expand=True)
     return entry
 
+def enable_copy_id(table):
+    def copy_id():
+        selected = table.selection()
+
+        if not selected:
+            return
+
+        values = table.item(selected[0], "values")
+        if not values:
+            return
+
+        table.clipboard_clear()
+        table.clipboard_append(str(values[0]))
+
+    menu = tk.Menu(table, tearoff=0)
+    menu.add_command(label="Copy ID", command=copy_id)
+
+    def show_menu(event):
+        row = table.identify_row(event.y)
+
+        if row:
+            table.selection_set(row)
+            menu.tk_popup(event.x_root, event.y_root)
+
+    table.bind("<Button-3>", show_menu)
 
 class Travel_log_komentar_pengemudi(tk.Frame):
     def __init__(
@@ -934,12 +959,6 @@ class Komentar(tk.Frame):
             show="headings",
             height=7
         )
-
-        self.table.bind(
-            "<Motion>",
-            self.copy_id_on_hover
-        )
-
         self.table.heading("_id",
                            text="_id")
         self.table.heading("id_travel",
@@ -1074,28 +1093,6 @@ class Komentar(tk.Frame):
                 )
             )
 
-    def copy_id_on_hover(
-            self,
-            event
-            ):
-        item = self.table.identify_row(event.y)
-
-        if not item or item == getattr(self,
-                                       "_hovered_item",
-                                       None):
-            return
-
-        self._hovered_item = item
-
-        mongo_id = str(
-            self.table.item(item,
-                            "values")[0]
-        )
-
-        self.clipboard_clear()
-        self.clipboard_append(mongo_id)
-        self.update()
-
 
 from bson import ObjectId
 
@@ -1159,11 +1156,6 @@ class Barang(tk.Frame):
             height=7
         )
 
-        self.table.bind(
-            "<Motion>",
-            self.copy_id_on_hover
-        )
-
         self.table.heading("_id",
                            text="ID Barang")
         self.table.heading("nama",
@@ -1190,28 +1182,6 @@ class Barang(tk.Frame):
                         expand=True)
 
         self.load_data()
-
-    def copy_id_on_hover(
-            self,
-            event
-            ):
-        item = self.table.identify_row(event.y)
-
-        if not item or item == getattr(self,
-                                       "_hovered_item",
-                                       None):
-            return
-
-        self._hovered_item = item
-
-        mongo_id = str(
-            self.table.item(item,
-                            "values")[0]
-        )
-
-        self.clipboard_clear()
-        self.clipboard_append(mongo_id)
-        self.update()
 
     def kurangi_stok(
             self
@@ -1528,7 +1498,7 @@ class MainWindow(tk.Tk):
 
         try:
             self.role = role
-            self.mongo = MongoConnector(read_only=(role == "user"))
+            self.mongo = MognoConnector(read_only=(role == "user"))
             self.login_frame.pack_forget()
             self.build_main()
         except Exception as e:
@@ -1623,6 +1593,9 @@ class MainWindow(tk.Tk):
                 page.table.column(column,
                                   width=width,
                                   minwidth=50)
+            
+            if page.table["columns"][0].lower().startswith(("id", "_id")):
+                enable_copy_id(page.table)
 
         # Navigation buttons
         for page_name in self.pages:
