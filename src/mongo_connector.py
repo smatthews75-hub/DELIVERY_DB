@@ -1,12 +1,11 @@
 import os
 import math
-from bson import ObjectId
 from datetime import datetime
 from pymongo import MongoClient
 
 MONGO_URI = os.getenv(
     "MONGO_URI",
-    "mongodb://127.0.0.1:37017"
+    "mongodb://localhost:27017"
 )
 
 MONGO_DB = os.getenv(
@@ -15,7 +14,12 @@ MONGO_DB = os.getenv(
 )
 
 COLLECTIONS = {
-    "barang": ["nama", "harga", "stok", "kategori"],
+    "barang": [
+        "nama",
+        "harga",
+        "stok",
+        "kategori"
+    ],
     "komentar_pengemudi": [
         "id_travel",
         "rating",
@@ -155,10 +159,8 @@ class CRUD_mongo:
         }
 
         if (
-                not isinstance(result["harga"],
-                               (int, float))
-                or isinstance(result["harga"],
-                              bool)
+                not isinstance(result["harga"], (int, float))
+                or isinstance(result["harga"], bool)
                 or not math.isfinite(result["harga"])
                 or result["harga"] < 0
                 or type(result["stok"]) is not int
@@ -170,11 +172,9 @@ class CRUD_mongo:
             )
 
         if (
-                not isinstance(result["nama"],
-                               str)
+                not isinstance(result["nama"], str)
                 or not result["nama"].strip()
-                or not isinstance(result["kategori"],
-                                  str)
+                or not isinstance(result["kategori"], str)
                 or not result["kategori"].strip()
         ):
             raise ValueError("Nama dan kategori wajib diisi.")
@@ -246,7 +246,13 @@ class CRUD_mongo:
             id_travel
             ):
         return self.db["komentar_pengemudi"].find(
-            {"id_travel": id_travel}
+            {"id_travel": id_travel},
+            {
+                "_id": 0,
+                "rating": 1,
+                "komentar": 1,
+                "tanggal":1
+            }
         )
 
     def update_komentar_pengemudi(

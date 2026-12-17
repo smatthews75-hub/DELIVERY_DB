@@ -1,4 +1,4 @@
-from mongo_connector import MognoConnector, CRUD_mongo
+from mongo_connector import MongoConnector, CRUD_mongo
 from mysql_connector import Connector, CRUD_MySQL
 
 import tkinter as tk
@@ -10,17 +10,17 @@ def read_number(
         entry,
         label,
         converter=int
-        ):
+):
     try:
         return converter(entry.get().strip())
     except ValueError:
-        raise ValueError(f"{label} harus berupa angka yang valid.") from None
+        raise ValueError(f"{label} harus berupa angka yang valsid.") from None
 
 
 def read_id(
         entry,
         label
-        ):
+):
     value = read_number(entry,
                         label)
     if not 1 <= value <= 4294967295:
@@ -30,7 +30,7 @@ def read_id(
 
 def read_date(
         entry
-        ):
+):
     try:
         return datetime.strptime(entry.get().strip(),
                                  "%Y-%m-%d").date()
@@ -41,7 +41,7 @@ def read_date(
 def read_datetime(
         entry,
         optional=False
-        ):
+):
     value = entry.get().strip()
     if optional and not value:
         return None
@@ -55,7 +55,7 @@ def read_datetime(
 def read_object_id(
         entry,
         label
-        ):
+):
     value = entry.get().strip()
     if not ObjectId.is_valid(value):
         raise ValueError(f"{label} harus berupa ObjectId (24 karakter heksadesimal).")
@@ -64,7 +64,7 @@ def read_object_id(
 
 def error_message(
         error
-        ):
+):
     if isinstance(error,
                   mysql.connector.Error):
         code = error.errno
@@ -72,9 +72,7 @@ def error_message(
         if code == 1045:
             return "Password yang dimasukkan salah atau akun belum tersedia."
         if code in (1142, 1143, 1227):
-            return "Akses ditolak. User hanya boleh melihat data (SELECT)."
-        if code in (1142, 1143, 1227):
-            return "Akses ditolak. User hanya boleh melihat data (SELECT)."
+            return f"MySQL {code} — Akses ditolak. Akun ini tidak memiliki izin untuk operasi tersebut."
         if code == 1452:
             for constraint, label in {
                 "fk_sertifikat_orang": "ID Orang",
@@ -121,7 +119,7 @@ def error_message(
 def form_entry(
         parent,
         label
-        ):
+):
     row = tk.Frame(parent)
     row.pack(fill="x",
              padx=10,
@@ -136,31 +134,41 @@ def form_entry(
                expand=True)
     return entry
 
-def enable_copy_id(table):
+
+def enable_copy_id(
+        table
+):
     def copy_id():
         selected = table.selection()
-
         if not selected:
             return
 
-        values = table.item(selected[0], "values")
+        values = table.item(selected[0],
+                            "values")
         if not values:
             return
 
         table.clipboard_clear()
         table.clipboard_append(str(values[0]))
 
-    menu = tk.Menu(table, tearoff=0)
-    menu.add_command(label="Copy ID", command=copy_id)
+    menu = tk.Menu(table,
+                   tearoff=0)
+    menu.add_command(label="Copy ID",
+                     command=copy_id)
 
-    def show_menu(event):
+    def show_menu(
+            event
+    ):
         row = table.identify_row(event.y)
 
         if row:
             table.selection_set(row)
-            menu.tk_popup(event.x_root, event.y_root)
+            menu.tk_popup(event.x_root,
+                          event.y_root)
 
-    table.bind("<Button-3>", show_menu)
+    table.bind("<Button-3>",
+               show_menu)
+
 
 class Travel_log_komentar_pengemudi(tk.Frame):
     def __init__(
@@ -307,18 +315,18 @@ class Tipe(tk.Frame):
         tk.Button(
             self,
             text="Hapus Tipe",
-            command=lambda: self.winfo_toplevel().write_action(self.delete_data)
+            command=self.delete_data
         ).pack(pady=10)
 
         tk.Button(
             self,
             text="Tambah Tipe",
-            command=lambda: self.winfo_toplevel().write_action(self.insert_data)
+            command=self.insert_data
         ).pack(pady=10)
         tk.Button(
             self,
             text="Update Tipe",
-            command=lambda: self.winfo_toplevel().write_action(self.update_data)
+            command=self.update_data
         ).pack(pady=5)
         table_frame = tk.Frame(self)
         self.table = ttk.Treeview(
@@ -358,12 +366,12 @@ class Tipe(tk.Frame):
 
     def update_data(
             self
-            ):
+    ):
         id_tipe = read_id(self.id_tipe,
                           "ID Tipe")
         self.db.update_tipe((self.Tipe.get(), id_tipe))
         self.Tipe.delete(0,
-                             tk.END)
+                         tk.END)
         self.id_tipe.delete(0,
                             tk.END)
         self.load_data()
@@ -376,7 +384,7 @@ class Tipe(tk.Frame):
 
         self.db.delete_tipe(id_tipe)
         self.Tipe.delete(0,
-                             tk.END)
+                         tk.END)
 
         self.id_tipe.delete(0,
                             tk.END)
@@ -408,7 +416,7 @@ class Tipe(tk.Frame):
                             tk.END)
 
         self.Tipe.delete(0,
-                             tk.END)
+                         tk.END)
 
         self.load_data()
 
@@ -451,15 +459,15 @@ class Sertifikat(tk.Frame):
         actions.pack(pady=10)
         tk.Button(actions,
                   text="Tambah Sertifikat",
-                  command=lambda: self.winfo_toplevel().write_action(self.insert_data)).pack(side="left",
+                  command=self.insert_data).pack(side="left",
                                                  padx=5)
         tk.Button(actions,
                   text="Update Sertifikat",
-                  command=lambda: self.winfo_toplevel().write_action(self.update_data)).pack(side="left",
+                  command=self.update_data).pack(side="left",
                                                  padx=5)
         tk.Button(actions,
                   text="Hapus Sertifikat",
-                  command=lambda: self.winfo_toplevel().write_action(self.delete_data)).pack(side="left",
+                  command=self.delete_data).pack(side="left",
                                                  padx=5)
 
         table_frame = tk.Frame(self)
@@ -507,7 +515,7 @@ class Sertifikat(tk.Frame):
 
     def insert_data(
             self
-            ):
+    ):
         data = (read_id(self.Orang,
                         "ID Orang"), read_id(self.Tipe,
                                              "ID Tipe"), read_date(self.terbit))
@@ -524,7 +532,7 @@ class Sertifikat(tk.Frame):
 
     def update_data(
             self
-            ):
+    ):
         row_id = read_id(self.id_sertifikat,
                          "ID Sertifikat")
         data = (read_id(self.Orang,
@@ -543,7 +551,7 @@ class Sertifikat(tk.Frame):
 
     def delete_data(
             self
-            ):
+    ):
         row_id = read_id(self.id_sertifikat,
                          "ID Sertifikat")
         self.db.delete_sertifikat(row_id)
@@ -611,15 +619,15 @@ class Lokasi(tk.Frame):
         actions.pack(pady=10)
         tk.Button(actions,
                   text="Tambah Lokasi",
-                  command=lambda: self.winfo_toplevel().write_action(self.insert_data)).pack(side="left",
+                  command=self.insert_data).pack(side="left",
                                                  padx=5)
         tk.Button(actions,
                   text="Update Lokasi",
-                  command=lambda: self.winfo_toplevel().write_action(self.update_data)).pack(side="left",
+                  command=self.update_data).pack(side="left",
                                                  padx=5)
         tk.Button(actions,
                   text="Hapus Lokasi",
-                  command=lambda: self.winfo_toplevel().write_action(self.delete_data)).pack(side="left",
+                  command=self.delete_data).pack(side="left",
                                                  padx=5)
 
         table_frame = tk.Frame(self)
@@ -670,7 +678,7 @@ class Lokasi(tk.Frame):
 
     def insert_data(
             self
-            ):
+    ):
         data = (self.Alamat.get(), self.Kota.get(), self.Lokasi.get())
         self.db.insert_lokasi(data)
         self.Alamat.delete(0,
@@ -685,7 +693,7 @@ class Lokasi(tk.Frame):
 
     def update_data(
             self
-            ):
+    ):
         row_id = read_id(self.id_lokasi,
                          "ID Lokasi")
         data = (self.Alamat.get(), self.Kota.get(), self.Lokasi.get())
@@ -702,7 +710,7 @@ class Lokasi(tk.Frame):
 
     def delete_data(
             self
-            ):
+    ):
         row_id = read_id(self.id_lokasi,
                          "ID Lokasi")
         self.db.delete_lokasi(row_id)
@@ -766,19 +774,19 @@ class Orang(tk.Frame):
         tk.Button(
             self,
             text="Tambah Orang",
-            command=lambda: self.winfo_toplevel().write_action(self.insert_data)
+            command=self.insert_data
         ).pack(pady=10)
 
         tk.Button(
             self,
             text="Update Orang",
-            command=lambda: self.winfo_toplevel().write_action(self.update_data)
+            command=self.update_data
         ).pack(pady=5)
 
         tk.Button(
             self,
             text="Hapus Orang",
-            command=lambda: self.winfo_toplevel().write_action(self.delete_data)
+            command=self.delete_data
         ).pack(pady=5)
 
         # Table
@@ -858,7 +866,7 @@ class Orang(tk.Frame):
 
     def update_data(
             self
-            ):
+    ):
         id_orang = read_id(self.Id_orang,
                            "ID Orang")
         nama = self.Nama.get()
@@ -1317,15 +1325,15 @@ class Travel_log(tk.Frame):
         actions.pack(pady=10)
         tk.Button(actions,
                   text="Tambah Travel Log",
-                  command=lambda: self.winfo_toplevel().write_action(self.insert_data)).pack(side="left",
+                  command=self.insert_data).pack(side="left",
                                                  padx=5)
         tk.Button(actions,
                   text="Update Travel Log",
-                  command=lambda: self.winfo_toplevel().write_action(self.update_data)).pack(side="left",
+                  command=self.update_data).pack(side="left",
                                                  padx=5)
         tk.Button(actions,
                   text="Hapus Travel Log",
-                  command=lambda: self.winfo_toplevel().write_action(self.delete_data)).pack(side="left",
+                  command=self.delete_data).pack(side="left",
                                                  padx=5)
 
         table_frame = tk.Frame(self)
@@ -1364,7 +1372,7 @@ class Travel_log(tk.Frame):
 
     def insert_data(
             self
-            ):
+    ):
         data = (read_id(self.Id_lokasi,
                         "ID Lokasi"), read_id(self.Id_orang,
                                               "ID Orang"), read_datetime(self.waktu_keberangkatan),
@@ -1385,7 +1393,7 @@ class Travel_log(tk.Frame):
 
     def update_data(
             self
-            ):
+    ):
         row_id = read_id(self.id_travel,
                          "ID Travel")
         data = (read_id(self.Id_lokasi,
@@ -1408,7 +1416,7 @@ class Travel_log(tk.Frame):
 
     def delete_data(
             self
-            ):
+    ):
         row_id = read_id(self.id_travel,
                          "ID Travel")
         if self.db_mongo.has_travel_reference(row_id):
@@ -1443,47 +1451,65 @@ class Travel_log(tk.Frame):
 
 
 class LoginPage(tk.Frame):
-    def __init__(self, parent):
+    def __init__(
+            self,
+            parent
+    ):
         super().__init__(parent)
         form = tk.Frame(self)
-        form.place(relx=0.5, rely=0.5, anchor="center")
+        form.place(relx=0.5,
+                   rely=0.5,
+                   anchor="center")
 
-        tk.Label(form, text="Login sebagai:").pack()
+        tk.Label(form,
+                 text="Login sebagai:").pack()
         self.login_role = ttk.Combobox(form,
                                        values=("user", "admin"),
                                        state="readonly")
         self.login_role.set("user")
         self.login_role.pack(pady=5)
-        tk.Label(form, text="Password:").pack()
-        self.login_password = tk.Entry(form, show="*")
+        tk.Label(form,
+                 text="Password:").pack()
+        self.login_password = tk.Entry(form,
+                                       show="*")
         self.login_password.pack(pady=5)
-        tk.Button(form, text="Login", command=parent.login).pack(pady=10)
-        self.login_password.bind("<Return>", lambda event: parent.login())
+        tk.Button(form,
+                  text="Login",
+                  command=parent.login).pack(pady=10)
+        self.login_password.bind("<Return>",
+                                 lambda
+                                     event: parent.login())
         self.login_password.focus_set()
 
 
-
 class MainWindow(tk.Tk):
-    def __init__(self):
+    def __init__(
+            self
+    ):
         super().__init__()
         self.MySQL = Connector()
         self.mongo = None
         self.connection = None
         self.cursor = None
         self.role = None
-        self.protocol("WM_DELETE_WINDOW", self.close_app)
+        self.protocol("WM_DELETE_WINDOW",
+                      self.close_app)
 
         self.title("Login")
         self.geometry("1150x700")
         self.login_frame = LoginPage(self)
-        self.login_frame.pack(fill="both", expand=True)
+        self.login_frame.pack(fill="both",
+                              expand=True)
 
-    def login(self):
+    def login(
+            self
+    ):
         role = self.login_frame.login_role.get()
         password = self.login_frame.login_password.get()
 
         try:
-            self.connection, self.cursor = self.MySQL.connecting(role, password)
+            self.connection, self.cursor = self.MySQL.connecting(role,
+                                                                 password)
 
         except mysql.connector.Error as e:
             messagebox.showerror(
@@ -1492,55 +1518,79 @@ class MainWindow(tk.Tk):
                 parent=self
             )
 
-            self.login_frame.login_password.delete(0, tk.END)
+            self.login_frame.login_password.delete(0,
+                                                   tk.END)
             self.login_frame.login_password.focus_set()
             return
 
         try:
             self.role = role
-            self.mongo = MognoConnector(read_only=(role == "user"))
+            self.mongo = MongoConnector(read_only=(role == "user"))
             self.login_frame.pack_forget()
             self.build_main()
         except Exception as e:
-            for widget in (getattr(self, "sidebar", None), getattr(self, "content", None)):
+            for widget in (getattr(self,
+                                   "sidebar",
+                                   None), getattr(self,
+                                                  "content",
+                                                  None)):
                 if widget is not None and widget.winfo_exists():
                     widget.destroy()
             self.close_connections()
             self.role = None
             self.title("Login")
-            self.login_frame.pack(fill="both", expand=True)
-            messagebox.showerror("Gagal menjalankan aplikasi", error_message(e), parent=self)
-            self.login_frame.login_password.delete(0, tk.END)
+            self.login_frame.pack(fill="both",
+                                  expand=True)
+            messagebox.showerror("Gagal menjalankan aplikasi",
+                                 error_message(e),
+                                 parent=self)
+            self.login_frame.login_password.delete(0,
+                                                   tk.END)
             return
 
         self.login_frame.destroy()
 
-    def write_action(self, action):
+    # Hanya untuk MongoDB. Hak akses tabel MySQL diperiksa oleh server MySQL.
+    def write_action(
+            self,
+            action
+    ):
         if self.role != "admin":
-            messagebox.showerror("Akses ditolak", "User hanya boleh melihat data (SELECT).", parent=self)
+            messagebox.showerror("Akses ditolak",
+                                 "User hanya boleh melihat data (SELECT).",
+                                 parent=self)
             return
         action()
 
-    def close_connections(self):
+    def close_connections(
+            self
+    ):
         if self.mongo is not None:
             self.mongo.client.close()
             self.mongo = None
         if self.connection is not None:
             try:
-                self.MySQL.disconnecting(self.connection, self.cursor)
+                self.MySQL.disconnecting(self.connection,
+                                         self.cursor)
             finally:
                 self.connection = None
                 self.cursor = None
 
-    def close_app(self):
+    def close_app(
+            self
+    ):
         try:
             self.close_connections()
         finally:
             self.destroy()
 
-    def build_main(self):
-        crud_sql = CRUD_MySQL(self.cursor, self.connection)
-        crud_mongo = CRUD_mongo(self.mongo.db, crud_sql,
+    def build_main(
+            self
+    ):
+        crud_sql = CRUD_MySQL(self.cursor,
+                              self.connection)
+        crud_mongo = CRUD_mongo(self.mongo.db,
+                                crud_sql,
                                 read_only=(self.role == "user"))
 
         self.title("Navigation Example - " + self.role)
@@ -1593,7 +1643,7 @@ class MainWindow(tk.Tk):
                 page.table.column(column,
                                   width=width,
                                   minwidth=50)
-            
+
             if page.table["columns"][0].lower().startswith(("id", "_id")):
                 enable_copy_id(page.table)
 
@@ -1616,7 +1666,7 @@ class MainWindow(tk.Tk):
             exc,
             value,
             traceback
-            ):
+    ):
         messagebox.showerror("Error",
                              error_message(value),
                              parent=self)
